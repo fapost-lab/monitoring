@@ -59,6 +59,15 @@ once can lose a finding, so the second starts after the first has recorded. In a
 re-review (§5) one reader takes both axes in turn; `depth: lean` keeps both readers. External
 processes may run side by side, since the coordinator enters their findings.
 
+**A whole epic is not two readers.** The review of a task that finishes an epic (`finishes_epic` in `jig task show`)
+reads the epic's whole diff — its base is the base branch — at any class: at T3, whose route has only an architecture
+review, run this one too, since the epic's finish asks for a `review` receipt. Behaviour is one fresh reader per guarantee the epic declares:
+its spec (`git show <epic>:.ai/specs/<spec>/spec.md`, removed on this branch) and the goals of its items; then Standards;
+then each P0–P2 goes to a new reader with its file and line but not who found it, who confirms it, drops it or moves its
+severity, as `jig-pr-review` §3 does. A finding the second reader cannot confirm is not fixed blind: its note goes on the
+finding, decided as [findings](references/findings.md) says. One after another on the ledger, as above. An epic whose items
+had no review — "no human reviewer on each item" read as no review — is finished only through this one.
+
 **T4 is reviewed further.** The reviewer runs on another model or runtime than the
 implementation when the person configured one; delegation's T4 section says how the two are
 compared. Never pick one yourself. Without it, a fresh reviewer on the same model, and the pull
@@ -82,7 +91,9 @@ by reverting the fix and watching its test go red (§3).
   as proof.
 - **Contract drift.** Callers, tests and docs that the change invalidated.
 - **Evidence gaps.** Behaviour claimed but not covered by a check, and a row of the *what can
-  break* table beside the acceptance map whose test does not exist or passes without the change.
+  break* table beside the acceptance map whose test does not exist or passes without the change:
+  run `jig task red <id>`, read the log of each red run (red for the risk, not for an import or a typo),
+  weigh each skip's reason, and treat a `changed since its proof` file or a weak red as a P2 evidence gap.
 - **Scope creep.** Changes unrelated to the task.
 
 **Standards** — does the change keep the project's written rules:
