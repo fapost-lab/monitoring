@@ -68,6 +68,9 @@ running agent. `inherit` removes an override before start.
 .ai/scripts/jig task autopilot <id> start --phase <spec>/<n>
 ```
 
+A phase run always uses subagents, whatever `autopilot.runner` says, and its runs record no runner
+(they read as `none` in `jig metrics`).
+
 Before each start, ask `jig queue next` as `jig-autopilot` §7 says: a higher-priority task
 outside the phase holds the start, so a release's notes task gets its number first (`jig-release`
 §5) — attended, a question for the message of step 4; unattended,
@@ -125,6 +128,10 @@ became ready. For the head of the queue, from its worktree:
 
 Pass `--body-file` when the task agent wrote a `pr-body.md`; without it the body is the rest of the commit message.
 
+Every task reaches the epic this way, after its route's review — never by a `git merge` of yours into the epic, even when
+the person said there will be no human review of each item: that waives the human, not Jig's review, and work merged
+around `jig task ship` makes `--finish` refuse the epic until a task reviews all of it.
+
 - level `pr` (the `task ship: git level` line) — the pull request is open. Wait for CI (`jig gh pr checks`) and only with it
   green tell the person it is ready. They merge, in any order; you see it by `git fetch`.
 - level `merge` — `ship` waits for CI and merges, or prints `not merged: <why>`; then see
@@ -181,10 +188,10 @@ rules verbatim:
   `... repair --reason "<what you are fixing>"` before every repair (exit 3 means stop and
   report), `... stop --reason "<question>"` at a stop; a gate is `jig task gate`. Exit 4 from
   `stage` or from a stage's `jig context resolve` means a person asked the task to pause and Jig paused it: stop work and report that.
-- Follow the class's route as `jig-autopilot` §2–3 says (§5 when the run is unattended). Review
-  and architecture review go to a subagent in a fresh context, the `jig-reviewer` reader agent;
-  implement and review on the model
-  a `delegate:` line of `jig task route <id>` names
+- Follow the class's route as `jig-autopilot` §2–3 says (§5 when the run is unattended). Review,
+  architecture review and the T2 plan check go to a subagent in a fresh context, the
+  `jig-reviewer` reader agent; implement, review and the plan check on the model
+  a `delegate:` line of `jig task route <id>` names (the plan check takes implement's)
   ([delegation](../../jig-task/references/delegation.md)); after its report, check the
   ledger with `jig task findings <id>` — only the ledger closes a finding.
 - Run only the tests that cover the changed files, and `shellcheck` at the version CI uses.
@@ -204,6 +211,7 @@ rules verbatim:
 |---|---|---|
 | The agent crashed | its process ended with no `stop` or `end` in the journal and no consolidated state | a new agent: "continue `<id>` from stage `<last stage>`". Repairs are not reset. A second crash on the same task is a stop (unattended: treat as an exhausted repair budget) |
 | A person paused the task | the agent reported exit 4 from `stage`; the task is `paused`, its run still `on` | nothing until they run `jig task resume <id>`; then a new agent: "continue `<id>` from stage `<the stage it did not enter>`". The wave waits for it like for a stop |
+| A run shows no sign of work | `jig status --json` lists an `autopilot-stalled` attention item (the status page shows it too; the text form does not yet) for a task you started (no journal line, workspace file or changed file for an hour; a hung agent cannot see it itself) | check the helper: a command may wait for input. Stop the command; if the run cannot go on, `jig task autopilot <id> stop --reason <text>`, then as for a crash |
 | The agent hung | no new journal line for a long while, process still alive | attended: into the summary message. Unattended: stop the agent, then as for a crash |
 | CI is red | `jig gh pr checks`, or `not merged: a check failed` | an agent in that worktree: `repair --reason "CI red: …"` (the run is still `on`), fix, targeted tests, re-review, ship again. Exit 3 → a stop, or a draft when unattended |
 | A conflict updating the base | `git merge` stopped | an agent in that worktree resolves it keeping both intentions, runs the targeted tests, re-reviews and ships again. If the resolution needs a product decision: stop (unattended: `git merge --abort` and a draft naming the reason) |
